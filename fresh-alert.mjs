@@ -223,6 +223,15 @@ function run(cmd, cmdArgs, env = {}) {
   });
   const tail = (r.stderr || '').trim().split('\n').slice(-6).join('\n');
   if (tail) console.log(tail);
+  // The JSON summary on stdout says which sources failed; list them so a
+  // broken board is visible in the Actions log.
+  try {
+    const receipt = JSON.parse((r.stdout || '').trim().split('\n').filter(Boolean).pop() || '{}');
+    if (receipt.scanned != null) {
+      console.log(`fresh-alert: ${cmd} scanned ${receipt.scanned} sources, found ${receipt.found}, added ${receipt.added}, failed ${receipt.errors?.length || 0}`);
+    }
+    for (const e of receipt.errors || []) console.log(`  ✗ ${e.company}: ${String(e.error).slice(0, 160)}`);
+  } catch { /* scan-ats-full prints its own summary */ }
   if (r.status !== 0) console.log(`fresh-alert: ${cmd} exited ${r.status} (continuing with what it recorded)`);
 }
 
