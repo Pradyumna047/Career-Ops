@@ -233,8 +233,11 @@ tracked_companies:
     careers_url: https://careers.smartrecruiters.com/SchwarzITKG1
   - name: sennder GmbH
     careers_url: https://careers.smartrecruiters.com/SennderGmbH
+  # Workday blocks GitHub's servers with a Cloudflare challenge (HTTP 429),
+  # so this board can't be read from Actions. Its jobs usually reach Arbeitsagentur.
   - name: Siemens Healthineers
     careers_url: https://onehealthineers.wd3.myworkdayjobs.com/SHSJB
+    enabled: false
   - name: smava
     careers_url: https://job-boards.greenhouse.io/smavagmbh
   - name: Solaris
@@ -259,7 +262,13 @@ tracked_companies:
     careers_url: https://jobs.ashbyhq.com/upvest
   - name: Vay
     careers_url: https://job-boards.eu.greenhouse.io/vay
+  # Workday blocks GitHub's servers with a Cloudflare challenge (HTTP 429),
+  # so this board can't be read from Actions. Its jobs usually reach Arbeitsagentur.
   - name: Zalando
     careers_url: https://zalando.wd3.myworkdayjobs.com/ZalandoSiteWD
+    enabled: false
+  # Workday blocks GitHub's servers with a Cloudflare challenge (HTTP 429),
+  # so this board can't be read from Actions. Its jobs usually reach Arbeitsagentur.
   - name: ZEISS
     careers_url: https://zeissgroup.wd3.myworkdayjobs.com/External
+    enabled: false
