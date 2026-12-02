@@ -9,7 +9,7 @@ with two additions:
      employers you most want (`portals.yml`).
    - **Wide scan** (4× a weekday): every board in the bundled employer registry
      on Personio, SmartRecruiters, Teamtailor, Recruitee, Pinpoint and Homerun
-     (~15,000 boards, `portals-wide.yml`), plus the complete public company
+     (~15,000 boards in `portals-wide/`), plus the complete public company
      directories of Greenhouse, Lever, Ashby, Workday, Workable and JOIN.
    Both keep only data roles in Germany or remote-EU, and each new posting goes
    to your phone through ntfy with a skill-match score.

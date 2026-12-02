@@ -12,7 +12,7 @@
  *   node fresh-alert.mjs --since 2         # scan window in days (default 2)
  *   node fresh-alert.mjs --dry-run         # print alerts, don't push
  *   node fresh-alert.mjs --no-jd           # skip fetching JDs (faster, no skill match)
- *   node fresh-alert.mjs --mode wide       # wide scan: ~15k registry boards (portals-wide.yml)
+ *   node fresh-alert.mjs --mode wide       # wide scan: ~15k registry boards (portals-wide/part-NN.yml)
  *                                          # + full public directories of Greenhouse, Lever,
  *                                          # Ashby, Workday, Workable and JOIN (scan-ats-full.mjs)
  *   --other-history <tsv>                  # the other workflow's history, to avoid double alerts
@@ -31,7 +31,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, appendFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, appendFileSync, mkdirSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadYaml } from './lib/yaml-document.mjs';
@@ -216,13 +216,18 @@ export function newAddedRows(beforeRows, afterRows, otherRows = []) {
   return out;
 }
 
-function run(cmd, cmdArgs, env = {}) {
-  console.log(`fresh-alert: running ${cmd} ${cmdArgs.join(' ')}`);
+function run(cmd, cmdArgs, env = {}, label = '') {
+  console.log(`fresh-alert: running ${cmd} ${label ? `[${label}] ` : ''}${cmdArgs.join(' ')}`);
+  // stderr (progress, per-board errors) streams straight into the Actions log,
+  // so a long run visibly makes progress; stdout carries the JSON summary.
+  const started = Date.now();
   const r = spawnSync(process.execPath, [cmd, ...cmdArgs], {
-    cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: { ...process.env, ...env },
+    cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024,
+    // GitHub's runner has 16 GB; Node's default heap is far smaller.
+    env: { NODE_OPTIONS: '--max-old-space-size=8192', ...process.env, ...env },
+    stdio: ['ignore', 'pipe', 'inherit'],
   });
-  const tail = (r.stderr || '').trim().split('\n').slice(-6).join('\n');
-  if (tail) console.log(tail);
+  console.log(`fresh-alert: ${cmd} finished in ${Math.round((Date.now() - started) / 60000)} min`);
   // The JSON summary on stdout says which sources failed; list them so a
   // broken board is visible in the Actions log.
   try {
@@ -249,10 +254,17 @@ async function main() {
   if (!flag('--skip-scan')) {
     const dry = DRY_RUN ? ['--dry-run'] : [];
     if (mode === 'wide') {
-      run('scan.mjs', ['--since', String(value('--since', '3')), '--json', '--quiet', ...dry], {
-        CAREER_OPS_PORTALS: path.join(ROOT, 'portals-wide.yml'),
-        CAREER_OPS_SCAN_CONCURRENCY: process.env.CAREER_OPS_SCAN_CONCURRENCY || '24',
-      });
+      // The registry boards come in parts (see tools/build-wide-portals.mjs):
+      // one 15k-board scan ran out of memory, and per-part runs also save
+      // their results as they go.
+      const partsDir = path.join(ROOT, 'portals-wide');
+      const parts = existsSync(partsDir) ? readdirSync(partsDir).filter((f) => f.endsWith('.yml')).sort() : [];
+      for (const part of parts) {
+        run('scan.mjs', ['--since', String(value('--since', '3')), '--json', '--quiet', ...dry], {
+          CAREER_OPS_PORTALS: path.join(partsDir, part),
+          CAREER_OPS_SCAN_CONCURRENCY: process.env.CAREER_OPS_SCAN_CONCURRENCY || '24',
+        }, part);
+      }
       const ats = process.env.WIDE_ATS || 'greenhouse,lever,ashby,workday,workable,join';
       run('scan-ats-full.mjs', ['--since', String(value('--since', '3')), '--ats', ats, '--resume-if-compatible', '--json', ...dry]);
     } else {
