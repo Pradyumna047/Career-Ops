@@ -31,3 +31,39 @@ test('helpers', () => {
   assert.equal(slugify('Acme GmbH', 'Data Engineer (m/w/d)'), 'acme-gmbh-data-engineer-m-w-d');
   assert.match(texToText('\\textbf{Cloud}{: GCP, 80\\% faster} % comment'), /Cloud : GCP, 80% faster/);
 });
+
+import { fullItemSpan, findSummarySlot, patchToLatex, latexToPlain, editableSlots } from '../fast-apply.mjs';
+import { buildManifest } from '../lib/latex-content.mjs';
+
+const TEX = String.raw`\documentclass{article}
+\usepackage{tabularx}
+\newcommand{\gt}{\textgreater}
+\begin{document}
+\section{Summary}
+Engineer on Co\gt Operating System with 80\% fewer checks,
+over two lines.
+
+\section{Skills}
+\begin{itemize}
+  \item \textbf{Cloud \& Data:} GCP (BigQuery,
+        Dataproc).
+  \item \textbf{Tools:} Git, Docker. % TODO
+%  \item commented out
+  \item \textbf{\href{https://x.test}{Cert}} : Google
+\end{itemize}
+\end{document}`;
+
+test('summary paragraph becomes an editable slot', () => {
+  const s = findSummarySlot(TEX);
+  assert.equal(latexToPlain(s.text), 'Engineer on Co>Operating System with 80% fewer checks, over two lines.');
+});
+
+test('items keep their label, span wrapped lines, drop trailing comments, and lock links', () => {
+  const slots = editableSlots(TEX, buildManifest('x.tex', TEX));
+  const byPlain = Object.fromEntries(slots.map((s) => [s.label_plain || s.id, s]));
+  assert.equal(byPlain['Cloud & Data:'].plain, 'GCP (BigQuery, Dataproc).');
+  assert.equal(byPlain['Tools:'].plain, 'Git, Docker.');
+  assert.ok(slots.some((s) => s.locked));
+  assert.equal(patchToLatex(byPlain['Cloud & Data:'], 'GCP, AWS & [[review:Kafka]]'),
+    String.raw`\textbf{Cloud \& Data:} GCP, AWS \& [[review:Kafka]]`);
+});

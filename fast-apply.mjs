@@ -34,6 +34,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildManifest, applyPatches } from './lib/latex-content.mjs';
+import { escapeLatex } from './lib/latex-escape.mjs';
 import { extractSkills } from './skill-extract.mjs';
 import { loadSkills, canon, fetchJdText } from './fresh-alert.mjs';
 
@@ -91,6 +92,89 @@ export function slugify(...parts) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'posting';
 }
 
+
+// ── editable slots ────────────────────────────────────────────────────────
+// The upstream parser finds bullets and list items. On top of that we add the
+// Summary paragraph, keep a leading \textbf{Label:} untouched, lock items with
+// links (certifications), and expose each slot as plain text, so patches are
+// plain text too and the template's own macros are never retyped by hand.
+
+const SUMMARY_RE = /\\section\*?\{(?:Professional\s+)?(?:Summary|Profile|Profil|About(?:\s+Me)?|Kurzprofil)\}/i;
+const LABEL_RE = /^\s*(\\textbf\{(?:[^{}]|\{[^{}]*\})*\})\s*/;
+
+/** LaTeX snippet → readable text. Pure, for tests. */
+export function latexToPlain(s) {
+  return String(s)
+    .replace(/\\gt\b\s*/g, '>')
+    .replace(/\\textgreater\{\}/g, '>')
+    .replace(/\\texteuro\{\}/g, '€')
+    .replace(/\\,/g, ' ')
+    .replace(/\\([%&$#_])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Find the summary paragraph's span, or null. Pure, for tests. */
+export function findSummarySlot(tex) {
+  const m = SUMMARY_RE.exec(tex);
+  if (!m) return null;
+  let start = m.index + m[0].length;
+  const rest = tex.slice(start);
+  const stop = rest.search(/\\section|\\begin\{|^%-{3,}|\\end\{document\}/m);
+  let end = start + (stop < 0 ? rest.length : stop);
+  while (start < end && /\s/.test(tex[start])) start++;
+  while (end > start && /\s/.test(tex[end - 1])) end--;
+  if (end <= start) return null;
+  return { id: 'summary', kind: 'summary', text: tex.slice(start, end), span: { start, end } };
+}
+
+/**
+ * The upstream parser ends a list item at its first line break, so an item
+ * that wraps onto a second source line would be cut in half. Extend it to the
+ * next \item, \end{...} or comment line, and stop before a trailing % comment.
+ * Pure, for tests.
+ */
+export function fullItemSpan(tex, span) {
+  const rest = tex.slice(span.start);
+  const stop = rest.search(/\n\s*(?:\\item\b|\\end\{|%)/);
+  let end = span.start + (stop < 0 ? rest.length : stop);
+  // trailing comment on the item's last line
+  const body = tex.slice(span.start, end);
+  const c = body.search(/(^|[^\\])%/);
+  if (c >= 0) end = span.start + c + (body[c] === '%' ? 0 : 1);
+  while (end > span.start && /\s/.test(tex[end - 1])) end--;
+  return { start: span.start, end };
+}
+
+export function editableSlots(tex, manifest) {
+  const slots = (manifest.slots || []).map((s) => {
+    if (s.kind !== 'item' && s.kind !== 'bullet') return s;
+    const span = fullItemSpan(tex, s.span);
+    return { ...s, span, text: tex.slice(span.start, span.end) };
+  });
+  const summary = findSummarySlot(tex);
+  if (summary) slots.unshift(summary);
+  return slots.map((s) => {
+    const raw = s.text;
+    const lab = LABEL_RE.exec(raw);
+    const label = lab ? lab[1] : '';
+    const body = lab ? raw.slice(lab[0].length) : raw;
+    return {
+      ...s,
+      label,
+      label_plain: label ? latexToPlain(label.replace(/^\\textbf\{|\}$/g, '')) : '',
+      plain: latexToPlain(body),
+      locked: /\\href|\\url/.test(raw),
+    };
+  });
+}
+
+/** Build the raw LaTeX replacement for one patch. Pure, for tests. */
+export function patchToLatex(slot, text) {
+  const body = escapeLatex(String(text).trim());
+  return slot.label ? `${slot.label} ${body}` : body;
+}
+
 // ── plan ──────────────────────────────────────────────────────────────────
 async function plan(args) {
   const url = argVal(args, '--url');
@@ -115,7 +199,10 @@ async function plan(args) {
   const buckets = bucketKeywords(jdSkills, cvSkills, loadSkills());
 
   writeFileSync(path.join(dir, 'jd.txt'), jd);
-  const planObj = { url: url || null, company, role, cv: cvPath, created: new Date().toISOString(), keywords: buckets, extra_keywords: [], manifest };
+  const slots = manifest.supported
+    ? editableSlots(tex, manifest).map(({ id, kind, label_plain, plain, locked }) => ({ id, kind, label: label_plain || undefined, text: plain, locked: locked || undefined }))
+    : [];
+  const planObj = { url: url || null, company, role, cv: cvPath, created: new Date().toISOString(), keywords: buckets, extra_keywords: [], family: manifest.family, slots };
   writeFileSync(path.join(dir, 'plan.json'), JSON.stringify(planObj, null, 2));
 
   const md = [
@@ -129,7 +216,7 @@ async function plan(args) {
     `- No backing on file → add only as [[review:…]] (${buckets.review.length}): ${buckets.review.join(', ') || '—'}`,
     '',
     manifest.supported
-      ? `CV template family: ${manifest.family}, ${manifest.slots.length} editable slots (ids in plan.json).`
+      ? `CV template family: ${manifest.family}, ${slots.filter((x) => !x.locked).length} editable slots (ids and current text in plan.json; locked ones have links).`
       : `CV template not recognised by the slot parser: ${manifest.error}`,
     '',
     'Next: write patches.json in this folder, then run',
@@ -185,11 +272,16 @@ function build(args) {
   const masterTex = readFileSync(planObj.cv, 'utf8');
   const manifest = buildManifest(planObj.cv, masterTex);
   if (!manifest.supported) die(manifest.error);
-  const unknown = patches.filter((p) => !manifest.slots.some((s) => s.id === p.id)).map((p) => p.id);
+  const slots = editableSlots(masterTex, manifest);
+  const byId = new Map(slots.map((s) => [s.id, s]));
+  const unknown = patches.filter((p) => !byId.has(p.id)).map((p) => p.id);
   if (unknown.length) die(`patch ids not in your CV: ${unknown.join(', ')} (CV changed since plan? re-run plan)`);
+  const locked = patches.filter((p) => byId.get(p.id).locked).map((p) => p.id);
+  if (locked.length) die(`these slots hold links and are locked: ${locked.join(', ')}`);
 
   const reviewKeywords = [...new Set(patches.flatMap((p) => [...String(p.text).matchAll(REVIEW_RE)].map((m) => m[1].trim())))];
-  const patched = renderMarkers(applyPatches(masterTex, patches, manifest.slots));
+  const raw = patches.map((p) => ({ id: p.id, text: patchToLatex(byId.get(p.id), p.text) }));
+  const patched = renderMarkers(applyPatches(masterTex, raw, slots, { escape: false }));
 
   // Copy anything the template \input's or includes sitting next to it (cls, sty, images).
   const cvDir = path.dirname(planObj.cv);
