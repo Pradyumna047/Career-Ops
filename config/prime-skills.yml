@@ -1,0 +1,63 @@
+# Skills Prime can back with real work: a job, a course or a portfolio project.
+# Used in two places:
+#   - fresh-alert.mjs scores each new posting by how many of its skills are here
+#   - fast-apply.mjs sorts JD keywords into "backed" and "needs review"
+# Names are matched after canonicalisation by skill-extract.mjs, so "Postgres",
+# "PostgreSQL" and "postgres" are the same entry. Move a skill here once you
+# have something real behind it (e.g. Kafka after the Debezium project).
+
+backed:
+  # Accenture / Virgin Media O2 work
+  - Python
+  - SQL
+  - Bash
+  - BigQuery
+  - GCP
+  - Cloud Storage
+  - Dataproc
+  - Pub/Sub
+  - Cloud Run
+  - Cloud Composer
+  - Airflow
+  - dbt
+  - Docker
+  - CI/CD
+  - GitLab
+  - GitHub
+  - Oracle
+  - DB2
+  - MySQL
+  - PostgreSQL
+  - Ab Initio
+  - ETL
+  - ELT
+  - Data Modeling
+  - Data Warehouse
+  - Tableau
+  - Looker
+  - Power BI
+  - Excel
+  - Jira
+  - Confluence
+  - Linux
+  # Portfolio projects and courses
+  - PySpark
+  - Spark
+  - Databricks
+  - Delta Lake
+  - DuckDB
+  - SQLite
+  - pandas
+  - NumPy
+  - Terraform
+  - Kubernetes
+  - Helm
+  - GitHub Actions
+  - Streamlit
+  - RAG
+  - LLM
+
+# Skills you've used but only lightly. These are counted as backed for
+# scoring, but fast-apply flags them so you can phrase them honestly.
+light:
+  - AWS   # EKS via Terraform on the Floci emulator only; no production AWS yet

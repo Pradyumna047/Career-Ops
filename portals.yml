@@ -1,0 +1,265 @@
+# Prime's portals.yml: data engineering roles in Germany, tuned for early alerts.
+# Read by scan.mjs and by fresh-alert.mjs (which runs scan.mjs on a schedule).
+# Edit freely: add companies under tracked_companies, widen location_filter
+# if you want alerts for other countries.
+
+preferred_languages: [en]
+
+scan_history:
+  recheck_after_days: 45
+
+title_filter:
+  positive:
+    - "Data Engineer"
+    - "Data Engineering"
+    - "Analytics Engineer"
+    - "Analytics Engineering"
+    - "Data Platform"
+    - "Data Infrastructure"
+    - "Data Pipeline"
+    - "DataOps"
+    - "word:ETL"
+    - "word:ELT"
+    - "Data Warehouse"
+    - "Big Data"
+    - "BI Engineer"
+    - "BI Developer"
+    - "Cloud Data"
+    - "MLOps"
+    - "Dateningenieur"
+    - "Data Engineer (m/w/d)"
+    - "Datenintegration"
+  negative:
+    - "Staff"
+    - "Principal"
+    - "Head of"
+    - "Director"
+    - "word:VP"
+    - "Vice President"
+    - "Engineering Manager"
+    - "Team Lead"
+    - "Teamleiter"
+    - "Recruiter"
+    - "Sales"
+    - "Account Executive"
+
+location_filter:
+  always_allow:
+    - "Germany"
+    - "Deutschland"
+    - "Deutschlandweit"
+    - "Berlin"
+    - "Munich"
+    - "München"
+    - "Hamburg"
+    - "Stuttgart"
+    - "Frankfurt"
+    - "Cologne"
+    - "Köln"
+    - "Düsseldorf"
+    - "Leipzig"
+    - "Dresden"
+    - "Karlsruhe"
+    - "Heidelberg"
+    - "Mannheim"
+    - "Nuremberg"
+    - "Nürnberg"
+    - "Hannover"
+    - "Bonn"
+    - "Eschborn"
+    - "Rostock"
+    - "Wismar"
+  allow:
+    - "Remote"
+    - "Europe"
+    - "EMEA"
+    - "EU"
+    - "DACH"
+
+job_boards:
+
+  # Bundesagentur für Arbeit: most German postings land here, including many
+  # that later appear on StepStone and Indeed. Nationwide, last 2 days only.
+  - name: Arbeitsagentur — Data Engineering
+    provider: arbeitsagentur
+    arbeitsagentur:
+      keywords:
+        - "Data Engineer"
+        - "Analytics Engineer"
+        - "Dateningenieur"
+        - "Big Data Engineer"
+        - "Data Platform Engineer"
+        - "ETL Entwickler"
+        - "Werkstudent Data Engineering"
+      days: 2
+      size: 100
+    enabled: true
+
+  - name: Arbeitnow
+    provider: arbeitnow
+    max_pages: 3
+    enabled: true
+
+  - name: GermanTechJobs
+    provider: germantechjobs
+    enabled: true
+
+  - name: Welcome to the Jungle — Germany
+    provider: wttj
+    wttj:
+      filters: "offices.country_code:DE"
+      queries: ["data engineer", "analytics engineer", "data platform"]
+      max_hits: 200
+    enabled: true
+
+tracked_companies:
+  - name: ABOUT YOU SE & Co. KG
+    careers_url: https://careers.smartrecruiters.com/ABOUTYOUGmbH
+  - name: Adjust
+    careers_url: https://job-boards.greenhouse.io/adjustjobs
+  - name: Alasco
+    careers_url: https://alasco.breezy.hr
+  - name: Aleph Alpha
+    careers_url: https://jobs.ashbyhq.com/AlephAlpha
+  - name: AUTO1 Group
+    careers_url: https://careers.smartrecruiters.com/Auto1
+  - name: Avi Medical
+    careers_url: https://job-boards.eu.greenhouse.io/avimedical
+  - name: Babbel
+    careers_url: https://jobs.ashbyhq.com/babbel
+  - name: Billie GmbH
+    careers_url: https://jobs.ashbyhq.com/billie
+  - name: Bitpanda
+    careers_url: https://job-boards.eu.greenhouse.io/bitpanda
+  - name: Black Forest Labs
+    careers_url: https://jobs.ashbyhq.com/black-forest-labs
+  - name: Celonis
+    careers_url: https://job-boards.greenhouse.io/celonis
+  - name: Cheil Germany GmbH
+    careers_url: https://cheil-germany-gmbh.jobs.personio.de
+  - name: Clark
+    careers_url: https://jobs.ashbyhq.com/clark
+  - name: commercetools
+    careers_url: https://job-boards.greenhouse.io/commercetools
+  - name: Contentful
+    careers_url: https://job-boards.greenhouse.io/contentful
+  - name: Dataiku
+    careers_url: https://job-boards.greenhouse.io/dataiku
+  - name: Datalab
+    careers_url: https://jobs.ashbyhq.com/datalab
+  - name: DeepL
+    careers_url: https://jobs.ashbyhq.com/DeepL
+  - name: Delivery Hero
+    careers_url: https://careers.smartrecruiters.com/DeliveryHero
+  - name: DKB Code Factory
+    careers_url: https://job-boards.greenhouse.io/dkbcodefactory
+  - name: Doctolib
+    careers_url: https://jobs.ashbyhq.com/doctolib
+  - name: Enpal
+    careers_url: https://jobs.ashbyhq.com/enpal
+  - name: Finom
+    careers_url: https://jobs.eu.lever.co/pnlfin
+  - name: Flix
+    careers_url: https://job-boards.greenhouse.io/flix
+  - name: Forto
+    careers_url: https://jobs.ashbyhq.com/forto
+  - name: Freenow
+    careers_url: https://job-boards.greenhouse.io/freenow
+  - name: Grover
+    careers_url: https://job-boards.greenhouse.io/grover
+  - name: HelloFresh
+    careers_url: https://job-boards.greenhouse.io/hellofresh
+  - name: Helsing
+    careers_url: https://job-boards.greenhouse.io/helsing
+  - name: IONOS EN
+    careers_url: https://job-boards.eu.greenhouse.io/ionos2
+  - name: Isar Aerospace SE
+    careers_url: https://job-boards.eu.greenhouse.io/isaraerospace
+  - name: Jimdo
+    careers_url: https://jobs.ashbyhq.com/jimdo.com
+  - name: lemon.markets
+    careers_url: https://jobs.ashbyhq.com/lemon-markets
+  - name: Lyceum
+    careers_url: https://jobs.ashbyhq.com/lyceum
+  - name: Make
+    careers_url: https://job-boards.greenhouse.io/make
+  - name: Mambu
+    careers_url: https://mambu.pinpointhq.com
+  - name: Marvel Fusion
+    careers_url: https://job-boards.eu.greenhouse.io/marvelfusion
+  - name: Merantix Momentum
+    careers_url: https://merantix-momentum.jobs.personio.de
+  - name: Miro
+    careers_url: https://job-boards.greenhouse.io/realtimeboardglobal
+  - name: Mobimeo GmbH
+    careers_url: https://mobimeo.jobs.personio.de
+  - name: Moonfare
+    careers_url: https://job-boards.greenhouse.io/moonfare
+  - name: N26
+    careers_url: https://job-boards.greenhouse.io/n26
+  - name: n8n
+    careers_url: https://jobs.ashbyhq.com/n8n
+  - name: NEURA Robotics GmbH
+    careers_url: https://jobs.ashbyhq.com/neura-robotics-gmbh
+  - name: Ostrom
+    careers_url: https://jobs.ashbyhq.com/Ostrom
+  - name: ottonova Holding AG
+    careers_url: https://ottonova.jobs.personio.de
+  - name: Peec AI
+    careers_url: https://jobs.ashbyhq.com/Peec
+  - name: Pitch
+    careers_url: https://apply.workable.com/pitch-software
+  - name: PlanRadar GmbH
+    careers_url: https://job-boards.eu.greenhouse.io/planradar
+  - name: Pliant
+    careers_url: https://jobs.ashbyhq.com/pliant
+  - name: Proxima Fusion
+    careers_url: https://jobs.ashbyhq.com/proxima-fusion
+  - name: Qonto
+    careers_url: https://jobs.ashbyhq.com/qonto
+  - name: Raisin
+    careers_url: https://job-boards.eu.greenhouse.io/raisin
+  - name: Rasa
+    careers_url: https://jobs.ashbyhq.com/rasa
+  - name: Redcare Pharmacy
+    careers_url: https://careers.smartrecruiters.com/redcare-pharmacy
+  - name: remberg
+    careers_url: https://jobs.ashbyhq.com/remberg
+  - name: SAP Fioneer
+    careers_url: https://apply.workable.com/fioneer
+  - name: Scalable GmbH
+    careers_url: https://careers.smartrecruiters.com/ScalableGmbH
+  - name: Schwarz IT KG
+    careers_url: https://careers.smartrecruiters.com/SchwarzITKG1
+  - name: sennder GmbH
+    careers_url: https://careers.smartrecruiters.com/SennderGmbH
+  - name: Siemens Healthineers
+    careers_url: https://onehealthineers.wd3.myworkdayjobs.com/SHSJB
+  - name: smava
+    careers_url: https://job-boards.greenhouse.io/smavagmbh
+  - name: Solaris
+    careers_url: https://job-boards.greenhouse.io/solarisbank
+  - name: Staffbase
+    careers_url: https://job-boards.greenhouse.io/staffbase
+  - name: SumUp
+    careers_url: https://job-boards.greenhouse.io/sumup
+  - name: tado GmbH
+    careers_url: https://tado.jobs.personio.de
+  - name: Taxfix
+    careers_url: https://jobs.ashbyhq.com/taxfix.com
+  - name: tink GmbH
+    careers_url: https://tink-gmbh.jobs.personio.de
+  - name: Tourlane
+    careers_url: https://jobs.ashbyhq.com/tourlane
+  - name: Trade Republic
+    careers_url: https://job-boards.greenhouse.io/traderepublicbank
+  - name: trivago
+    careers_url: https://job-boards.greenhouse.io/trivago
+  - name: Upvest
+    careers_url: https://jobs.ashbyhq.com/upvest
+  - name: Vay
+    careers_url: https://job-boards.eu.greenhouse.io/vay
+  - name: Zalando
+    careers_url: https://zalando.wd3.myworkdayjobs.com/ZalandoSiteWD
+  - name: ZEISS
+    careers_url: https://zeissgroup.wd3.myworkdayjobs.com/External

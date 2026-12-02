@@ -1,0 +1,76 @@
+# Prime's career-ops: apply early, with an ATS-ready CV
+
+A private copy of [career-ops](https://github.com/career-ops-hq/career-ops) (MIT)
+with two additions:
+
+1. **Fresh-job alerts.** GitHub Actions scans German job sources and ~75 target
+   employers every 20 minutes on weekdays. Each new data engineering posting
+   goes to your phone through ntfy, with a skill-match score.
+2. **Fast-apply.** One command turns a posting into a tailored copy of your own
+   LaTeX CV. Every JD keyword is included, and the ones you can't back up yet
+   are highlighted for you to review before sending.
+
+## One-time setup (about 15 minutes)
+
+### 1. Phone alerts
+1. Install **ntfy** (Android/iOS).
+2. Choose a long random topic name, e.g. `prime-jobs-7f3k9q2x`. Anyone who knows
+   it can read your alerts, so treat it like a password.
+3. In the app: **Subscribe to topic** → that name → server `ntfy.sh`.
+
+### 2. GitHub
+1. In this repo: **Settings → Secrets and variables → Actions → New repository
+   secret**, name `NTFY_TOPIC`, value your topic name.
+2. **Actions** tab → *Fresh job scan* → **Run workflow**. Within a few minutes
+   you should get "Job alerts are live". From then on you only hear about new
+   postings.
+3. After a week, check **Settings → Billing → Usage**. A private repo gets
+   2,000 free minutes a month and this schedule is sized to fit. To scan more
+   often, edit the `cron` lines in `.github/workflows/fresh-scan.yml`.
+
+### 3. Fast-apply on your laptop
+```bash
+git clone <this repo> && cd <repo>
+npm install
+npx playwright install chromium     # only needed for some JD pages
+```
+You also need a LaTeX install with `pdflatex` (MacTeX / MiKTeX / TeX Live) and
+`poppler` (`pdftotext`, `pdfinfo`).
+
+Put your master CV at `cv/master.tex` (gitignored, stays on your laptop), with
+any `.cls`/`.sty` it needs.
+
+## Daily flow
+1. Phone buzzes: role, company, city, age, "Skills: 7/9 match · Missing: Kafka".
+2. Decide in 30 seconds. If yes, on the laptop in Claude Code:
+   `/career-ops fast-apply <posting URL>`
+3. Claude writes the tailored text, builds `cv.pdf` and `cv-review.pdf`, and
+   lists the review keywords. Open `cv-review.pdf`. For each yellow keyword,
+   keep it only if you could answer two interview questions on it. Otherwise
+   delete it and rebuild.
+4. Apply. Target: under 15 minutes from alert to submit.
+
+Without Claude Code you can still run both steps by hand:
+```bash
+node fast-apply.mjs plan --url <url> --company "X" --role "Y"
+# write output/fast-apply/<slug>/patches.json yourself
+node fast-apply.mjs build output/fast-apply/<slug>
+```
+
+## Tuning
+- **Which jobs:** `portals.yml`: `title_filter` (role words), `location_filter`
+  (cities and countries), `tracked_companies` (add any company's careers page
+  URL; most ATS boards are detected automatically), `job_boards`.
+- **Your skills:** `config/prime-skills.yml`. Move a skill into `backed` once
+  you have real work behind it, e.g. Kafka after the Debezium project. This
+  changes both the alert scores and which keywords get the review highlight.
+- **Alert volume:** `MAX_PUSHES` in the workflow (default 15 per run; the rest
+  arrive as one summary).
+
+## Limits
+- GitHub sometimes starts scheduled runs 5–15 minutes late.
+- LinkedIn and StepStone are not scanned directly. Most of their German postings
+  also reach the Arbeitsagentur feed, though that can take hours. Keep
+  LinkedIn's instant alerts on as well.
+- The upstream project's other workflows were removed from this copy so they
+  don't use up your Actions minutes.
