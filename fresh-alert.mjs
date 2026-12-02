@@ -12,6 +12,10 @@
  *   node fresh-alert.mjs --since 2         # scan window in days (default 2)
  *   node fresh-alert.mjs --dry-run         # print alerts, don't push
  *   node fresh-alert.mjs --no-jd           # skip fetching JDs (faster, no skill match)
+ *   node fresh-alert.mjs --mode wide       # wide scan: ~15k registry boards (portals-wide.yml)
+ *                                          # + full public directories of Greenhouse, Lever,
+ *                                          # Ashby, Workday, Workable and JOIN (scan-ats-full.mjs)
+ *   --other-history <tsv>                  # the other workflow's history, to avoid double alerts
  *
  * Env:
  *   NTFY_TOPIC    required unless --dry-run. Treat it like a password: anyone
@@ -180,63 +184,93 @@ function logAlerts(rows) {
   }
 }
 
+// ── new-posting detection ────────────────────────────────────────────────
+// Both scanners append to data/scan-history.tsv. A posting is "new" when an
+// `added` row for it exists after the run and did not before. Postings already
+// alerted by the OTHER workflow (fast vs wide keep separate state) are dropped,
+// matched by URL or by company + title, so one job never buzzes twice.
+
+const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
+  .replace(/\b(gmbh|ag|se|kg|co|inc|ltd|llc|m\/w\/d|w\/m\/d|m\/f\/d|f\/m\/d|all genders?)\b/g, '')
+  .replace(/[^a-z0-9]+/g, ' ').trim();
+export const roleKey = (r) => `${norm(r.company)}|${norm(r.title)}`;
+
+function readHistory(file) {
+  return existsSync(file) ? parsedScanHistory(readFileSync(file, 'utf8')) : [];
+}
+
+/** Pure, for tests. */
+export function newAddedRows(beforeRows, afterRows, otherRows = []) {
+  const before = new Set(beforeRows.filter((r) => r.status === 'added').map((r) => r.url));
+  const otherUrls = new Set(otherRows.filter((r) => r.status === 'added').map((r) => r.url));
+  const otherRoles = new Set(otherRows.filter((r) => r.status === 'added').map(roleKey));
+  const seenRoles = new Set();
+  const out = [];
+  for (const r of afterRows) {
+    if (r.status !== 'added' || before.has(r.url) || otherUrls.has(r.url)) continue;
+    const k = roleKey(r);
+    if (otherRoles.has(k) || seenRoles.has(k)) continue;
+    seenRoles.add(k);
+    out.push(r);
+  }
+  return out;
+}
+
+function run(cmd, cmdArgs, env = {}) {
+  console.log(`fresh-alert: running ${cmd} ${cmdArgs.join(' ')}`);
+  const r = spawnSync(process.execPath, [cmd, ...cmdArgs], {
+    cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: { ...process.env, ...env },
+  });
+  const tail = (r.stderr || '').trim().split('\n').slice(-6).join('\n');
+  if (tail) console.log(tail);
+  if (r.status !== 0) console.log(`fresh-alert: ${cmd} exited ${r.status} (continuing with what it recorded)`);
+}
+
 // ── main ──────────────────────────────────────────────────────────────────
 async function main() {
   if (!DRY_RUN && !NTFY_TOPIC) {
     console.error('fresh-alert: set NTFY_TOPIC (or pass --dry-run)');
     process.exit(1);
   }
+  const mode = value('--mode', 'fast');
+  const otherHistory = value('--other-history', '');
   const bootstrap = !existsSync(HISTORY);
+  const beforeRows = readHistory(HISTORY);
 
-  let stdout;
-  const receiptFile = value('--receipt', '');   // testing: reuse a saved scan receipt
-  if (receiptFile) {
-    stdout = readFileSync(receiptFile, 'utf8');
-  } else {
-    const scanArgs = ['scan.mjs', '--since', String(SINCE), '--json', '--quiet'];
-    if (DRY_RUN) scanArgs.push('--dry-run');
-    const scan = spawnSync(process.execPath, scanArgs, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-    process.stderr.write(scan.stderr || '');
-    stdout = scan.stdout || '';
+  if (!flag('--skip-scan')) {
+    const dry = DRY_RUN ? ['--dry-run'] : [];
+    if (mode === 'wide') {
+      run('scan.mjs', ['--since', String(value('--since', '3')), '--json', '--quiet', ...dry], {
+        CAREER_OPS_PORTALS: path.join(ROOT, 'portals-wide.yml'),
+        CAREER_OPS_SCAN_CONCURRENCY: process.env.CAREER_OPS_SCAN_CONCURRENCY || '24',
+      });
+      const ats = process.env.WIDE_ATS || 'greenhouse,lever,ashby,workday,workable,join';
+      run('scan-ats-full.mjs', ['--since', String(value('--since', '3')), '--ats', ats, '--resume-if-compatible', '--json', ...dry]);
+    } else {
+      run('scan.mjs', ['--since', String(SINCE), '--json', '--quiet', ...dry]);
+    }
   }
-  const lastLine = stdout.trim().split('\n').filter(Boolean).pop() || '';
-  let receipt;
-  try {
-    receipt = JSON.parse(lastLine);
-  } catch {
-    console.error('fresh-alert: scan produced no JSON receipt');
-    process.exit(2);
-  }
-  const added = receipt.added_urls || [];
-  console.log(`fresh-alert: scanned ${receipt.scanned}, found ${receipt.found}, new ${added.length}, errors ${receipt.errors?.length || 0}`);
+
+  const fresh = newAddedRows(beforeRows, readHistory(HISTORY), otherHistory ? readHistory(otherHistory) : []);
+  console.log(`fresh-alert: ${fresh.length} new posting(s) in ${mode} mode`);
 
   if (bootstrap && !DRY_RUN) {
     await push({
-      title: 'Job alerts are live',
-      message: `First scan seeded ${added.length} current postings. From now on you'll only hear about new ones.`,
+      title: mode === 'wide' ? 'Wide job scan is live' : 'Job alerts are live',
+      message: `First ${mode} scan seeded ${fresh.length} current postings. From now on you'll only hear about new ones.`,
       tags: ['white_check_mark'],
       priority: 3,
     });
     return;
   }
-  if (!added.length) return;
-
-  // Look the new URLs up in scan-history for title/company/location/posted_at.
-  const wanted = new Set(added);
-  const rows = new Map();
-  if (existsSync(HISTORY)) {
-    for (const r of parsedScanHistory(readFileSync(HISTORY, 'utf8'))) {
-      if (r && wanted.has(r.url) && (!rows.has(r.url) || r.status === 'added')) rows.set(r.url, r);
-    }
-  }
+  if (!fresh.length) return;
 
   const skills = loadSkills();
   const results = [];
-  for (const url of added) {
-    const row = rows.get(url) || { url };
+  for (const row of fresh) {
     let match = null;
-    if (FETCH_JD) {
-      const text = await fetchJdText(url);
+    if (FETCH_JD && results.length < 60) {
+      const text = await fetchJdText(row.url);
       if (text) match = scoreSkills([...extractSkills(text)], skills);
     }
     results.push({ row, match });
@@ -245,10 +279,9 @@ async function main() {
   // Best matches first, freshest first among equals.
   const ratio = (m) => (m && m.total ? m.have.length / m.total : 0.5);
   results.sort((a, b) => ratio(b.match) - ratio(a.match)
-    || (Number(b.row.posted_at) || 0) - (Number(a.row.posted_at) || 0));
+    || String(b.row.posted_at).localeCompare(String(a.row.posted_at)));
 
-  const individual = results.slice(0, MAX_PUSHES);
-  for (const { row, match } of individual) await push(buildAlert(row, match));
+  for (const { row, match } of results.slice(0, MAX_PUSHES)) await push(buildAlert(row, match));
   const rest = results.slice(MAX_PUSHES);
   if (rest.length) {
     await push({

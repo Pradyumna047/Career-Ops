@@ -35,3 +35,19 @@ test('buildAlert raises priority for strong matches and links the posting', () =
   const none = buildAlert(row, null);
   assert.equal(none.priority, 4);
 });
+
+import { newAddedRows } from '../fresh-alert.mjs';
+
+test('newAddedRows: only new added rows, deduped across workflows and by company+title', () => {
+  const before = [{ url: 'u1', status: 'added', company: 'A', title: 'Data Engineer' }];
+  const after = [
+    ...before,
+    { url: 'u2', status: 'added', company: 'B GmbH', title: 'Data Engineer (m/w/d)' },
+    { url: 'u3', status: 'skipped_title', company: 'C', title: 'Sales' },
+    { url: 'u4', status: 'added', company: 'B', title: 'Data Engineer' },          // same role, other source
+    { url: 'u5', status: 'added', company: 'D', title: 'Analytics Engineer' },     // already alerted by other run
+    { url: 'u6', status: 'added', company: 'E AG', title: 'Data Platform Engineer' },
+  ];
+  const other = [{ url: 'x', status: 'added', company: 'D', title: 'Analytics Engineer' }];
+  assert.deepEqual(newAddedRows(before, after, other).map((r) => r.url), ['u2', 'u6']);
+});

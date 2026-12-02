@@ -3,9 +3,16 @@
 A private copy of [career-ops](https://github.com/career-ops-hq/career-ops) (MIT)
 with two additions:
 
-1. **Fresh-job alerts.** GitHub Actions scans German job sources and ~75 target
-   employers every 20 minutes on weekdays. Each new data engineering posting
-   goes to your phone through ntfy, with a skill-match score.
+1. **Fresh-job alerts** from two scans that share one "already seen" list:
+   - **Fast scan** (every 20 min on weekdays): Arbeitsagentur nationwide keyword
+     search, Arbeitnow, GermanTechJobs, Welcome to the Jungle Germany, and ~75
+     employers you most want (`portals.yml`).
+   - **Wide scan** (4× a weekday): every board in the bundled employer registry
+     on Personio, SmartRecruiters, Teamtailor, Recruitee, Pinpoint and Homerun
+     (~15,000 boards, `portals-wide.yml`), plus the complete public company
+     directories of Greenhouse, Lever, Ashby, Workday, Workable and JOIN.
+   Both keep only data roles in Germany or remote-EU, and each new posting goes
+   to your phone through ntfy with a skill-match score.
 2. **Fast-apply.** One command turns a posting into a tailored copy of your own
    LaTeX CV. Every JD keyword is included, and the ones you can't back up yet
    are highlighted for you to review before sending.
@@ -24,9 +31,16 @@ with two additions:
 2. **Actions** tab → *Fresh job scan* → **Run workflow**. Within a few minutes
    you should get "Job alerts are live". From then on you only hear about new
    postings.
-3. After a week, check **Settings → Billing → Usage**. A private repo gets
-   2,000 free minutes a month and this schedule is sized to fit. To scan more
-   often, edit the `cron` lines in `.github/workflows/fresh-scan.yml`.
+3. **Private or public?** The wide scan takes 1–3 hours per run. Private repos
+   get 2,000 free Actions minutes a month, which covers the fast scan only, so
+   in a private repo the wide scan runs only when you start it by hand
+   (Actions → *Wide job scan* → Run workflow). Public repos have no minute
+   limit, and the wide scan then runs on its own schedule.
+   Making it public exposes: your target-company list, title/location filters
+   and `config/prime-skills.yml`. It does NOT expose your CV (`cv/` never leaves
+   your laptop), your ntfy topic (a secret) or the jobs found (kept in the
+   Actions cache, not in the repo). Settings → General → Danger Zone → Change
+   visibility.
 
 ### 3. Fast-apply on your laptop
 ```bash
@@ -58,6 +72,8 @@ node fast-apply.mjs build output/fast-apply/<slug>
 ```
 
 ## Tuning
+- **Wide list:** generated, don't edit by hand. After changing filters in
+  `portals.yml`, run `node tools/build-wide-portals.mjs` and commit.
 - **Which jobs:** `portals.yml`: `title_filter` (role words), `location_filter`
   (cities and countries), `tracked_companies` (add any company's careers page
   URL; most ATS boards are detected automatically), `job_boards`.
@@ -69,6 +85,10 @@ node fast-apply.mjs build output/fast-apply/<slug>
 
 ## Limits
 - GitHub sometimes starts scheduled runs 5–15 minutes late.
+- No list covers every company that has ever hired in Germany. The wide scan
+  covers the big public ATS directories plus the registry; a company with its
+  own homegrown careers site only shows up via Arbeitsagentur or if you add it
+  to `portals.yml`.
 - LinkedIn and StepStone are not scanned directly. Most of their German postings
   also reach the Arbeitsagentur feed, though that can take hours. Keep
   LinkedIn's instant alerts on as well.

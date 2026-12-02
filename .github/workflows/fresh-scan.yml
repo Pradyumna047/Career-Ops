@@ -46,8 +46,16 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: data
-          key: scan-state-${{ github.run_id }}
-          restore-keys: scan-state-
+          key: fast-state-${{ github.run_id }}
+          restore-keys: fast-state-
+
+      # What the wide scan already alerted, so the same job never buzzes twice.
+      - name: Restore wide-scan history
+        uses: actions/cache/restore@v4
+        with:
+          path: shared/wide-history.tsv
+          key: wide-history-${{ github.run_id }}
+          restore-keys: wide-history-
 
       - name: Install
         env:
@@ -58,21 +66,22 @@ jobs:
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
-        run: node fresh-alert.mjs --since 2
+        run: node fresh-alert.mjs --since 2 --other-history shared/wide-history.tsv
+
+      - name: Share fast-scan history
+        if: always()
+        run: mkdir -p shared && cp data/scan-history.tsv shared/fast-history.tsv 2>/dev/null || true
+
+      - name: Save fast-scan history for the wide scan
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: shared/fast-history.tsv
+          key: fast-history-${{ github.run_id }}
 
       - name: Save scan state
         if: always()
         uses: actions/cache/save@v4
         with:
           path: data
-          key: scan-state-${{ github.run_id }}
-
-      - name: Keep alert log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: fresh-alerts
-          path: data/fresh-alerts.md
-          if-no-files-found: ignore
-          retention-days: 30
-          overwrite: true
+          key: fast-state-${{ github.run_id }}
