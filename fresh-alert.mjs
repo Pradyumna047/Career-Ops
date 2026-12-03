@@ -16,6 +16,7 @@
  *                                          # + full public directories of Greenhouse, Lever,
  *                                          # Ashby, Workday, Workable and JOIN (scan-ats-full.mjs)
  *   --other-history <tsv>                  # the other workflow's history, to avoid double alerts
+ *   node fresh-alert.mjs --digest --days 14  # one list of German jobs first seen in the last N days
  *
  * Env:
  *   NTFY_TOPIC    required unless --dry-run. Treat it like a password: anyone
@@ -104,6 +105,25 @@ export function ageLabel(postedAt, now = Date.now()) {
   return `${Math.round(hours / 24)} days ago`;
 }
 
+
+// ── Germany ───────────────────────────────────────────────────────────────
+// Alerts for jobs in Germany get a flag and top priority, so they stand out
+// among remote roles from elsewhere. Nothing is filtered out.
+const DE_PLACES = ['germany', 'deutschland', 'deutschlandweit', 'berlin', 'munich', 'münchen', 'muenchen',
+  'hamburg', 'stuttgart', 'frankfurt', 'cologne', 'köln', 'koeln', 'düsseldorf', 'duesseldorf', 'leipzig',
+  'dresden', 'karlsruhe', 'heidelberg', 'mannheim', 'nuremberg', 'nürnberg', 'nuernberg', 'hannover',
+  'hanover', 'bonn', 'eschborn', 'rostock', 'wismar', 'bremen', 'essen', 'dortmund', 'münster', 'muenster',
+  'aachen', 'freiburg', 'mainz', 'wiesbaden', 'darmstadt', 'potsdam', 'kiel', 'lübeck', 'augsburg',
+  'regensburg', 'ingolstadt', 'ulm', 'wolfsburg', 'braunschweig', 'bielefeld', 'jena', 'erlangen',
+  'walldorf', 'böblingen', 'sindelfingen', 'ludwigsburg', 'dach'];
+export function isGerman(location) {
+  const raw = String(location || '');
+  const l = raw.toLowerCase();
+  // country code only in capitals ("Berlin, DE", "Remote (DE)"), so Spanish
+  // "de" in "Ciudad de México" doesn't count
+  return /\bDE\b/.test(raw) || DE_PLACES.some((p) => new RegExp(`(^|[^a-zäöü])${p}([^a-zäöü]|$)`).test(l));
+}
+
 // ── JD text ───────────────────────────────────────────────────────────────
 export async function fetchJdText(url) {
   try {
@@ -162,8 +182,10 @@ export function buildAlert(row, match) {
     if (ratio >= 0.75) { priority = 5; tags.push('fire'); }
     else if (ratio < 0.4) priority = 3;
   }
+  const german = isGerman(row.location);
+  if (german) { priority = 5; tags.unshift('de'); }
   return {
-    title: row.title || 'New data role',
+    title: `${german ? '🇩🇪 ' : ''}${row.title || 'New data role'}`,
     message: lines.join('\n'),
     click: row.url,
     tags,
@@ -240,12 +262,68 @@ function run(cmd, cmdArgs, env = {}, label = '') {
   if (r.status !== 0) console.log(`fresh-alert: ${cmd} exited ${r.status} (continuing with what it recorded)`);
 }
 
+
+// ── digest ────────────────────────────────────────────────────────────────
+/** German jobs that passed the filters, first seen within `days`. Pure, for tests. */
+export function digestRows(rowsList, days, now = Date.now()) {
+  const since = new Date(now - days * 86400000).toISOString().slice(0, 10);
+  const seen = new Set();
+  const out = [];
+  for (const rows of rowsList) {
+    for (const r of rows) {
+      if (r.status !== 'added' || !isGerman(r.location)) continue;
+      if ((r.first_seen || '') < since) continue;
+      const k = roleKey(r);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(r);
+    }
+  }
+  return out.sort((a, b) => String(b.posted_at || b.first_seen).localeCompare(String(a.posted_at || a.first_seen)));
+}
+
+async function digest() {
+  const days = Number(value('--days', '1'));
+  const extra = value('--other-history', '');
+  const rows = digestRows([readHistory(HISTORY), extra ? readHistory(extra) : []], days);
+  console.log(`fresh-alert: digest of ${rows.length} German job(s) first seen in the last ${days} day(s)`);
+
+  const line = (r) => `• ${r.title} — ${r.company}${r.location ? ` (${r.location})` : ''}\n  ${r.url}`;
+  mkdirSync(path.dirname(LOG), { recursive: true });
+  const md = [`# German data jobs, last ${days} day(s): ${rows.length}`, '', ...rows.map((r) => `- [${r.title}](${r.url}) — ${r.company} · ${r.location || ''} · first seen ${r.first_seen}`)].join('\n');
+  await import('node:fs').then((fs) => fs.writeFileSync(path.join(ROOT, 'data/digest.md'), md + '\n'));
+
+  if (!rows.length) {
+    await push({ title: '🇩🇪 Morning digest', message: `No new German data jobs in the last ${days} day(s).`, tags: ['de'], priority: 2 });
+    return;
+  }
+  // ntfy messages are capped at 4 KB, so send the list in chunks.
+  const chunks = [];
+  let cur = [];
+  let size = 0;
+  for (const r of rows) {
+    const l = line(r);
+    if (size + l.length > 3500 && cur.length) { chunks.push(cur); cur = []; size = 0; }
+    cur.push(l); size += l.length + 1;
+  }
+  if (cur.length) chunks.push(cur);
+  for (let i = 0; i < chunks.length; i++) {
+    await push({
+      title: `🇩🇪 ${rows.length} German data jobs (${i + 1}/${chunks.length})`,
+      message: chunks[i].join('\n'),
+      tags: ['de', 'newspaper'],
+      priority: 4,
+    });
+  }
+}
+
 // ── main ──────────────────────────────────────────────────────────────────
 async function main() {
   if (!DRY_RUN && !NTFY_TOPIC) {
     console.error('fresh-alert: set NTFY_TOPIC (or pass --dry-run)');
     process.exit(1);
   }
+  if (flag('--digest')) return digest();
   const mode = value('--mode', 'fast');
   const otherHistory = value('--other-history', '');
   const bootstrap = !existsSync(HISTORY);

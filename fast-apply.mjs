@@ -252,7 +252,7 @@ function pdfText(pdf) {
 /** Which JD keywords survive into the parsed PDF text. Pure, for tests. */
 export function coverage(keywords, text) {
   const found = new Set([...extractSkills(text)].map(canon));
-  const lower = text.toLowerCase();
+  const lower = text.toLowerCase().replace(/\s+/g, ' ');   // keywords can wrap across lines
   const hit = [];
   const miss = [];
   for (const k of keywords) {

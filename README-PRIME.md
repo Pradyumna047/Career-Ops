@@ -11,8 +11,11 @@ with two additions:
      on Personio, SmartRecruiters, Teamtailor, Recruitee, Pinpoint and Homerun
      (~15,000 boards in `portals-wide/`), plus the complete public company
      directories of Greenhouse, Lever, Ashby, Workday, Workable and JOIN.
-   Both keep only data roles in Germany or remote-EU, and each new posting goes
-   to your phone through ntfy with a skill-match score.
+   Each new posting goes to your phone through ntfy with a skill-match score.
+   Jobs in Germany are marked 🇩🇪 and sent at top priority.
+   - **Morning digest** (weekdays 07:45): one list of every German data job
+     found in the last day. Run *German jobs digest* by hand with a bigger
+     "days" value to get the whole backlog.
 2. **Fast-apply.** One command turns a posting into a tailored copy of your own
    LaTeX CV. Every JD keyword is included, and the ones you can't back up yet
    are highlighted for you to review before sending.
