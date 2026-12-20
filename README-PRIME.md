@@ -6,14 +6,36 @@ with two additions:
 1. **Fresh-job alerts** from two scans that share one "already seen" list:
    - **Fast scan** (every 15 min on weekdays, once the external trigger in
      "Reliable alert timing" is set up): Arbeitsagentur nationwide keyword
-     search, Arbeitnow, GermanTechJobs, Welcome to the Jungle Germany, and ~75
-     employers you most want (`portals.yml`).
+     search, Arbeitnow, GermanTechJobs, Welcome to the Jungle Germany, ~75
+     German employers you most want, plus the Netherlands / Nordics sources
+     below (`portals.yml`).
    - **Wide scan** (4× a weekday): every board in the bundled employer registry
      on Personio, SmartRecruiters, Teamtailor, Recruitee, Pinpoint and Homerun
      (~15,000 boards in `portals-wide/`), plus the complete public company
      directories of Greenhouse, Lever, Ashby, Workday, Workable and JOIN.
    Each new posting goes to your phone through ntfy with a skill-match score.
-   Jobs in Germany are marked 🇩🇪 and sent at top priority.
+   Jobs in Germany are marked 🇩🇪 and sent at top priority; jobs in the other
+   target countries get their flag (🇳🇱 🇩🇰 🇫🇮 🇦🇪 🇸🇦 🇶🇦 …).
+
+### Netherlands, Denmark, Finland and the Gulf
+The location filter also accepts the Netherlands, Denmark, Finland, the UAE,
+Saudi Arabia, Qatar, Kuwait, Bahrain and Oman (both scans). Extra sources:
+
+| Source | How it's read | Notes |
+|---|---|---|
+| IamExpat (NL) | IT & technology category page | only the 20 newest per run (later pages load by script) |
+| Undutchables (NL) | vacancy sitemap + job page details | mostly non-data roles |
+| Adams Recruitment (NL) | vacancy sitemap (title from URL) | mostly finance/sales roles |
+| MyHelsinki "Hire Helsinki" (FI) | the page's own jobs feed | ~675 jobs, Helsinki/Espoo/Vantaa |
+| The Hub (DK, FI) | public API | Nordic startups |
+| Jobindex (DK) | RSS search for "data engineer" / "analytics engineer" | ads placed on Jobindex only |
+| Danish Fast-track companies | ~33 tech employers with readable boards in `tracked_companies` | the rest of SIRI's list that uses a public ATS is covered by the wide scan |
+| **Bayt.com (Gulf)** | **not scanned** | answers 403 to cloud servers, so GitHub can't read it. Use Bayt's own email alerts |
+
+Big Danish employers on the Fast-track list (Novo Nordisk, Maersk, LEGO,
+Vestas, Ørsted, Danske Bank, Pandora…) mostly use Workday or their own sites,
+which GitHub's servers can't read; many of their Danish ads reach Jobindex.
+SIRI's list: <https://nyidanmark.dk/en-GB/Words-and-concepts/SIRI/Certified-companies/The-Fast-track-Scheme's-certified-companies>
    - **Morning digest** (weekdays 07:45): one list of every German data job
      found in the last day. Run *German jobs digest* by hand with a bigger
      "days" value to get the whole backlog.

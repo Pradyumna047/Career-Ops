@@ -6,7 +6,7 @@ name: Wide job scan
 #   - the complete public company directories of Greenhouse, Lever, Ashby,
 #     Workday, Workable and JOIN (scan-ats-full.mjs)
 # Every posting still has to pass the title and location filters in
-# portals.yml, so only German / remote-EU data roles reach your phone.
+# portals.yml, so only data roles in the target countries (DE, NL, DK, FI, Gulf) or remote-EU reach your phone.
 #
 # This takes 1–3 hours per run. GitHub only gives private repos 2,000 minutes
 # a month, so the SCHEDULE runs only when this repo is PUBLIC (public repos have

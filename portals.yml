@@ -1,4 +1,5 @@
-# Prime's portals.yml: data engineering roles in Germany, tuned for early alerts.
+# Prime's portals.yml: data engineering roles in Germany, the Netherlands,
+# Denmark, Finland and the Gulf, tuned for early alerts.
 # Read by scan.mjs and by fresh-alert.mjs (which runs scan.mjs on a schedule).
 # Edit freely: add companies under tracked_companies, widen location_filter
 # if you want alerts for other countries.
@@ -69,6 +70,60 @@ location_filter:
     - "Eschborn"
     - "Rostock"
     - "Wismar"
+    # Netherlands
+    - "Netherlands"
+    - "Nederland"
+    - "Amsterdam"
+    - "Amstelveen"
+    - "Rotterdam"
+    - "The Hague"
+    - "Den Haag"
+    - "Utrecht"
+    - "Eindhoven"
+    - "Delft"
+    - "Leiden"
+    - "Haarlem"
+    - "Hoofddorp"
+    - "Groningen"
+    - "Nijmegen"
+    - "Arnhem"
+    # Denmark
+    - "Denmark"
+    - "Danmark"
+    - "Copenhagen"
+    - "København"
+    - "Aarhus"
+    - "Odense"
+    - "Aalborg"
+    - "Lyngby"
+    - "Billund"
+    - "Kolding"
+    # Finland
+    - "Finland"
+    - "Suomi"
+    - "Helsinki"
+    - "Espoo"
+    - "Vantaa"
+    - "Tampere"
+    - "Turku"
+    - "Oulu"
+    # Gulf
+    - "United Arab Emirates"
+    - "UAE"
+    - "Dubai"
+    - "Abu Dhabi"
+    - "Sharjah"
+    - "Saudi Arabia"
+    - "KSA"
+    - "Riyadh"
+    - "Jeddah"
+    - "Qatar"
+    - "Doha"
+    - "Kuwait"
+    - "Bahrain"
+    - "Manama"
+    - "Oman"
+    - "Muscat"
   allow:
     - "Remote"
     - "Europe"
@@ -112,7 +167,143 @@ job_boards:
       max_hits: 200
     enabled: true
 
+  # ── Netherlands ─────────────────────────────────────────────────────────
+  # IamExpat: board for internationals. Only the 20 newest postings per
+  # category can be read (later pages load by script), fine at a 15-min cadence.
+  - name: IamExpat — IT & technology
+    provider: iamexpat
+    iamexpat:
+      categories: [it-technology]
+    enabled: true
+
+  # ── Finland ─────────────────────────────────────────────────────────────
+  # MyHelsinki "Hire Helsinki" open-jobs list (Helsinki, Espoo, Vantaa).
+  - name: MyHelsinki — Hire Helsinki
+    provider: myhelsinki
+    max_pages: 15
+    enabled: true
+
+  # The Hub: Nordic startup jobs, Denmark and Finland.
+  - name: The Hub — Denmark
+    provider: thehub
+    thehub:
+      countryCode: DK
+    max_pages: 3
+    enabled: true
+  - name: The Hub — Finland
+    provider: thehub
+    thehub:
+      countryCode: FI
+    max_pages: 3
+    enabled: true
+
+  # ── Denmark ─────────────────────────────────────────────────────────────
+  # Jobindex: Denmark's biggest job board (ads placed on Jobindex only).
+  - name: Jobindex — data engineer
+    careers_url: https://www.jobindex.dk/jobsoegning?q=data+engineer
+    max_pages: 3
+    enabled: true
+  - name: Jobindex — analytics engineer
+    careers_url: https://www.jobindex.dk/jobsoegning?q=analytics+engineer
+    max_pages: 2
+    enabled: true
+
+  # ── Gulf ────────────────────────────────────────────────────────────────
+  # Bayt.com is NOT scanned: it answers 403 to cloud servers (tested
+  # 2026-12-20), so GitHub Actions can't read it. Gulf roles on Greenhouse,
+  # Lever, Ashby, Workable etc. still arrive through the wide scan. Use Bayt's
+  # own email alerts for the rest.
+
 tracked_companies:
+  # ── Netherlands recruiters for internationals ───────────────────────────
+  # Both list every vacancy in a sitemap. Most of their roles are finance,
+  # sales and customer service; the title filter keeps only data roles.
+  - name: Undutchables
+    provider: sitemap
+    careers_url: https://undutchables.nl/vacancies
+    sitemap:
+      url: https://undutchables.nl/sitemaps-1-section-vacancies-1-sitemap.xml
+      job_path: '^/vacancies/(?<slug>[^/]+)/?$'
+      fetchDetails: true
+      detailLimit: 10
+  - name: Adams Multilingual Recruitment
+    provider: sitemap
+    careers_url: https://adamsrecruitment.com/jobs/
+    sitemap:
+      url: https://adamsrecruitment.com/matador-job-listings-sitemap.xml
+      job_path: '^/job/(?<slug>[^/]+)/?$'
+
+  # ── Denmark: Fast-track Scheme certified companies ──────────────────────
+  # From SIRI's list (nyidanmark.dk, updated 2026-12-18): employers on it can
+  # bring in non-EU hires in days. Only those with a board GitHub can read
+  # and real data teams are listed here; the wide scan covers the rest of the
+  # list that use Greenhouse/Lever/Ashby/Workable/Teamtailor/Recruitee etc.
+  - name: 3Shape
+    careers_url: https://3shape.teamtailor.com
+  - name: Better Collective
+    careers_url: https://bettercollective.recruitee.com
+  - name: Boozt
+    careers_url: https://booztfashion.teamtailor.com
+  - name: Chainalysis
+    careers_url: https://jobs.ashbyhq.com/chainalysis-careers
+  - name: Corti
+    careers_url: https://jobs.ashbyhq.com/corti
+  - name: Databricks
+    careers_url: https://job-boards.greenhouse.io/databricks
+  - name: DFDS
+    careers_url: https://dfds.teamtailor.com
+  - name: Famly
+    careers_url: https://famly.recruitee.com
+  - name: Hobbii
+    careers_url: https://hobbii.teamtailor.com
+  - name: Implement Consulting Group
+    careers_url: https://careers.smartrecruiters.com/ImplementConsultingGroup
+  - name: IMC Trading
+    careers_url: https://job-boards.eu.greenhouse.io/imc
+  - name: Inpay
+    careers_url: https://jobs.lever.co/inpay-2
+  - name: JYSK
+    careers_url: https://careers.smartrecruiters.com/JYSK
+  - name: Kahoot!
+    careers_url: https://apply.workable.com/kahoot
+  - name: Leapwork
+    careers_url: https://job-boards.greenhouse.io/leapwork
+  - name: Lunar
+    careers_url: https://jobs.ashbyhq.com/lunar
+  - name: Netcompany
+    careers_url: https://careers.smartrecruiters.com/Netcompany1
+  - name: Pleo
+    careers_url: https://jobs.ashbyhq.com/pleo
+  - name: Queue-it
+    careers_url: https://queueit.teamtailor.com
+  - name: Raw Power Games
+    careers_url: https://rawpowergames-1700833558.teamtailor.com
+  - name: Rovio
+    careers_url: https://jobs.lever.co/rovio-2
+  - name: Siteimprove
+    careers_url: https://jobs.eu.lever.co/siteimprove
+  - name: SYBO
+    careers_url: https://sybo.teamtailor.com
+  - name: Tactile Games
+    careers_url: https://job-boards.eu.greenhouse.io/tactilegames
+  - name: Templafy
+    careers_url: https://templafy.teamtailor.com
+  - name: Too Good To Go
+    careers_url: https://jobs.ashbyhq.com/toogoodtogo
+  - name: Trackman
+    careers_url: https://trackman.recruitee.com
+  - name: Trustpilot
+    careers_url: https://job-boards.greenhouse.io/trustpilot
+  - name: Valtech
+    careers_url: https://job-boards.eu.greenhouse.io/valtech
+  - name: Veo Technologies
+    careers_url: https://jobs.lever.co/veo
+  - name: Worksome
+    careers_url: https://jobs.ashbyhq.com/worksome
+  - name: Zensai
+    careers_url: https://zensai.recruitee.com
+
+  # ── Germany ─────────────────────────────────────────────────────────────
   - name: ABOUT YOU SE & Co. KG
     careers_url: https://careers.smartrecruiters.com/ABOUTYOUGmbH
   - name: Adjust

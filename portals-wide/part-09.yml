@@ -63,6 +63,56 @@ location_filter:
     - Eschborn
     - Rostock
     - Wismar
+    - Netherlands
+    - Nederland
+    - Amsterdam
+    - Amstelveen
+    - Rotterdam
+    - The Hague
+    - Den Haag
+    - Utrecht
+    - Eindhoven
+    - Delft
+    - Leiden
+    - Haarlem
+    - Hoofddorp
+    - Groningen
+    - Nijmegen
+    - Arnhem
+    - Denmark
+    - Danmark
+    - Copenhagen
+    - København
+    - Aarhus
+    - Odense
+    - Aalborg
+    - Lyngby
+    - Billund
+    - Kolding
+    - Finland
+    - Suomi
+    - Helsinki
+    - Espoo
+    - Vantaa
+    - Tampere
+    - Turku
+    - Oulu
+    - United Arab Emirates
+    - UAE
+    - Dubai
+    - Abu Dhabi
+    - Sharjah
+    - Saudi Arabia
+    - KSA
+    - Riyadh
+    - Jeddah
+    - Qatar
+    - Doha
+    - Kuwait
+    - Bahrain
+    - Manama
+    - Oman
+    - Muscat
   allow:
     - Remote
     - Europe

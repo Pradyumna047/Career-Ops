@@ -6,7 +6,7 @@
  * board in the bundled registry (employers/boards/) on the ATSes whose public
  * directories scan-ats-full.mjs can't walk by itself: Personio, SmartRecruiters,
  * Recruitee, Teamtailor, HiBob, softgarden-style boards and friends. The location
- * filter then keeps only German / remote-EU postings.
+ * filter then keeps only postings in the target countries (portals.yml).
  *
  * Greenhouse, Lever, Ashby, Workday, JOIN and Workable are NOT listed here:
  * scan-ats-full.mjs walks their complete public company directories instead.
