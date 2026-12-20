@@ -4,7 +4,8 @@ A private copy of [career-ops](https://github.com/career-ops-hq/career-ops) (MIT
 with two additions:
 
 1. **Fresh-job alerts** from two scans that share one "already seen" list:
-   - **Fast scan** (every 20 min on weekdays): Arbeitsagentur nationwide keyword
+   - **Fast scan** (every 15 min on weekdays, once the external trigger in
+     "Reliable alert timing" is set up): Arbeitsagentur nationwide keyword
      search, Arbeitnow, GermanTechJobs, Welcome to the Jungle Germany, and ~75
      employers you most want (`portals.yml`).
    - **Wide scan** (4× a weekday): every board in the bundled employer registry
@@ -44,6 +45,63 @@ with two additions:
    your laptop), your ntfy topic (a secret) or the jobs found (kept in the
    Actions cache, not in the repo). Settings → General → Danger Zone → Change
    visibility.
+
+### 2b. Reliable alert timing (external trigger, ~10 minutes, free)
+GitHub starts scheduled runs whenever it has spare capacity, which for this
+repo meant 2–3 fast scans a day instead of one every 20 minutes. A free
+external scheduler fixes that by pressing the workflow's "Run workflow"
+button through GitHub's API every 15 minutes.
+
+**a) Make a GitHub token that can only start workflows in this repo**
+1. GitHub → your avatar → **Settings → Developer settings → Personal access
+   tokens → Fine-grained tokens → Generate new token**.
+2. Name `cron-job.org fresh scan`. Expiration: the longest offered (put a
+   calendar reminder a week before it ends).
+3. **Repository access → Only select repositories →** this repo.
+4. **Permissions → Repository permissions → Actions: Read and write.** Leave
+   everything else at "No access". (This token can start and cancel workflow
+   runs here, nothing more: it can't read secrets or push code.)
+5. Generate, and copy the token (`github_pat_...`).
+
+**b) Create the job on cron-job.org**
+1. Sign up at <https://cron-job.org> (free) and click **Create cronjob**.
+2. **Title:** `Fresh job scan`.
+   **URL:**
+   `https://api.github.com/repos/Pradyumna047/Career-Ops/actions/workflows/fresh-scan.yml/dispatches`
+3. **Execution schedule → Custom**, time zone **Europe/Berlin**:
+   - Minutes: `0,15,30,45` · Hours: `6-20` · Days of week: Mon–Fri
+     (crontab `*/15 6-20 * * 1-5`). Because the time zone is Berlin, this
+     follows summer time on its own.
+   - Optional weekend job: a second cronjob with the same settings and
+     crontab `0 8-20/2 * * 0,6`.
+4. **Advanced** tab:
+   - Request method: **POST**
+   - Headers (add three):
+     - `Accept` = `application/vnd.github+json`
+     - `Authorization` = `Bearer github_pat_...` (your token)
+     - `X-GitHub-Api-Version` = `2022-11-28`
+   - Request body: `{"ref":"main"}`
+5. **Notifications:** turn on "execution fails" so you get an email if the
+   token expires or GitHub refuses the call.
+6. Save, then **Test run**. A good call answers **204 No Content** or **200** (an empty
+   reply is correct), and a new *Fresh job scan* run appears in the Actions tab
+   with the event "workflow_dispatch". `401` = wrong or expired token,
+   `403` = token lacks Actions write, `404` = wrong URL or token not given this
+   repo, `422` = body is not exactly `{"ref":"main"}`.
+
+To check the call from a terminal instead:
+```bash
+curl -i -X POST \
+  -H "Accept: application/vnd.github+json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "X-GitHub-Api-Version: 2022-11-28" \
+  https://api.github.com/repos/Pradyumna047/Career-Ops/actions/workflows/fresh-scan.yml/dispatches \
+  -d '{"ref":"main"}'
+```
+
+To pause alerts, disable the cronjob on cron-job.org (GitHub's backup schedule
+keeps running a few times a day); to stop them completely, also disable the
+workflow in the Actions tab.
 
 ### 3. Fast-apply on your laptop
 ```bash
@@ -87,7 +145,9 @@ node fast-apply.mjs build output/fast-apply/<slug>
   arrive as one summary).
 
 ## Limits
-- GitHub sometimes starts scheduled runs 5–15 minutes late.
+- GitHub's own schedule is unreliable (here it ran the 20-minute fast scan only
+  2–3 times a day). The external trigger below fixes that; GitHub's schedule
+  stays as a backup.
 - No list covers every company that has ever hired in Germany. The wide scan
   covers the big public ATS directories plus the registry; a company with its
   own homegrown careers site only shows up via Arbeitsagentur or if you add it

@@ -3,16 +3,22 @@ name: Fresh job scan
 # Scans every portal in portals.yml and pushes NEW data engineering postings
 # to your phone through ntfy (see fresh-alert.mjs).
 #
-# Budget: a private repo on GitHub Free gets 2,000 Actions minutes a month,
-# and each run is rounded up to whole minutes. This schedule is ~970 runs a
-# month, so it fits if a run stays under 2 minutes. Check usage under
-# Settings → Billing → Usage after the first week, then tighten or loosen.
-# (A public repo has no minute limit; see README-PRIME.md before going public.)
+# Timing: GitHub's own cron is unreliable for this repo. A "*/20" schedule was
+# started only ~2–3 times a day, so alerts lagged by hours. The reliable
+# trigger is an EXTERNAL scheduler (cron-job.org, free) that calls GitHub's
+# workflow_dispatch API every 15 minutes. Setup: README-PRIME.md → "Reliable
+# alert timing". The schedule below stays as a backup in case the external
+# scheduler stops; extra runs are harmless (the "already seen" list stops
+# duplicate alerts, and the concurrency group runs them one after another).
 #
-# GitHub may start scheduled runs 5–15 minutes late when it is busy, so real
-# alerts arrive roughly every 20–35 minutes.
+# Budget: a run takes under a minute. The repo is public, so Actions minutes
+# are free. If it ever goes private (2,000 min/month on GitHub Free, each run
+# rounded up to a minute), the external schedule alone is ~1,250 runs a month;
+# check Settings → Billing → Usage and thin out the backup schedule if needed.
 
 on:
+  # Main trigger: workflow_dispatch, called by the external scheduler (and the
+  # "Run workflow" button). The schedule is only a backup.
   schedule:
     # Weekdays, every 20 minutes, 06:00–19:40 Berlin winter time (cron is UTC;
     # in summer time this shifts one hour later in Berlin).
