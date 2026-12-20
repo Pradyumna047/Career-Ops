@@ -37,6 +37,7 @@ import { buildManifest, applyPatches } from './lib/latex-content.mjs';
 import { escapeLatex } from './lib/latex-escape.mjs';
 import { extractSkills } from './skill-extract.mjs';
 import { loadSkills, canon, fetchJdText } from './fresh-alert.mjs';
+import { loadPool, pickProjects } from './project-picker.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_CV = path.join(ROOT, 'cv/master.tex');
@@ -202,7 +203,8 @@ async function plan(args) {
   const slots = manifest.supported
     ? editableSlots(tex, manifest).map(({ id, kind, label_plain, plain, locked }) => ({ id, kind, label: label_plain || undefined, text: plain, locked: locked || undefined }))
     : [];
-  const planObj = { url: url || null, company, role, cv: cvPath, created: new Date().toISOString(), keywords: buckets, extra_keywords: [], family: manifest.family, slots };
+  const projects = pickProjects(jd, loadPool([cvPath, path.join(path.dirname(cvPath), 'projects.tex')]), 2);
+  const planObj = { url: url || null, company, role, cv: cvPath, created: new Date().toISOString(), keywords: buckets, extra_keywords: [], projects, family: manifest.family, slots };
   writeFileSync(path.join(dir, 'plan.json'), JSON.stringify(planObj, null, 2));
 
   const md = [
@@ -214,6 +216,10 @@ async function plan(args) {
     `- Backed, add where true (${buckets.backed.length}): ${buckets.backed.join(', ') || '—'}`,
     `- Light, add honestly (${buckets.light.length}): ${buckets.light.join(', ') || '—'}`,
     `- No backing on file → add only as [[review:…]] (${buckets.review.length}): ${buckets.review.join(', ') || '—'}`,
+    '',
+    projects.length
+      ? `Best-fit projects: ${projects.map((p, k) => `${k + 1}. ${p.name}${p.onCv ? '' : ' (not on this CV)'} [${p.matched.join(', ')}]`).join('  ')}`
+      : 'Best-fit projects: none of your projects names anything this ad asks for.',
     '',
     manifest.supported
       ? `CV template family: ${manifest.family}, ${slots.filter((x) => !x.locked).length} editable slots (ids and current text in plan.json; locked ones have links).`

@@ -40,6 +40,12 @@ backed:
   - Jira
   - Confluence
   - Linux
+  - Hadoop
+  - Hive
+  - HDFS
+  - YARN
+  - SCD
+  - Data Quality
   # Portfolio projects and courses
   - PySpark
   - Spark
@@ -56,8 +62,31 @@ backed:
   - Streamlit
   - RAG
   - LLM
+  # Added 2026-12-20 from LinkedIn projects and certifications
+  - Unity Catalog
+  - Auto Loader
+  - Lakeflow
+  - Delta Live Tables
+  - Databricks Asset Bundles
+  - FastAPI
+  - Vertex AI
+  - Gemini
+  - Firebase
+  - Firestore
+  - Secret Manager
+  - Chroma
+  - scikit-learn
+  - XGBoost
+  - SHAP
+  - Machine Learning
+  - Time Series
+  - Forecasting
+  - Matplotlib
+  - Jupyter
 
 # Skills you've used but only lightly. These are counted as backed for
 # scoring, but fast-apply flags them so you can phrase them honestly.
 light:
   - AWS   # EKS via Terraform on the Floci emulator only; no production AWS yet
+  - Informatica   # tagged on the Accenture ASE role on LinkedIn; confirm how much
+  - React         # Tax_easy front end only

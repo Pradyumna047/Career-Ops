@@ -147,6 +147,14 @@ any `.cls`/`.sty` it needs.
    delete it and rebuild.
 4. Apply. Target: under 15 minutes from alert to submit.
 
+**Which projects go on the CV.** `node project-picker.mjs --jd <jd.txt>` ranks
+every project block in `cv/master.tex` (live and commented out) and
+`cv/projects.tex` against the ad and names the best 1-2, with the terms each
+one matches. `fast-apply plan` prints the same picks in `plan.md`. To put the
+top pick on the CV, pass its name to `cv/tailor.mjs --project "<name>"`. To
+make a GitHub project pickable, add it to `cv/projects.tex` in the same
+`\project{...}` + `Tech Stack:` + `itemize` shape.
+
 Without Claude Code you can still run both steps by hand:
 ```bash
 node fast-apply.mjs plan --url <url> --company "X" --role "Y"
