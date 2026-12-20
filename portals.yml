@@ -1,5 +1,5 @@
 # Prime's portals.yml: data engineering roles in Germany, the Netherlands,
-# Denmark, Finland and the Gulf, tuned for early alerts.
+# Ireland, Denmark, Finland and the Gulf, tuned for early alerts.
 # Read by scan.mjs and by fresh-alert.mjs (which runs scan.mjs on a schedule).
 # Edit freely: add companies under tracked_companies, widen location_filter
 # if you want alerts for other countries.
@@ -124,6 +124,12 @@ location_filter:
     - "Manama"
     - "Oman"
     - "Muscat"
+    # Ireland (LinkedIn open-to-work location, added 2026-12-20)
+    - "Ireland"
+    - "Dublin"
+    - "Cork"
+    - "Galway"
+    - "Limerick"
   allow:
     - "Remote"
     - "Europe"
