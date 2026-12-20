@@ -19,6 +19,9 @@ fonts, colours, the photo setting or page count.
    skill list missed and an ATS would search for: role title wording, methods
    (data modelling, data quality, CDC, streaming), domain terms, named AWS/GCP
    services (S3, Glue, Redshift). Max 12.
+   `plan.md` also names the 1-2 best-fit projects (from `project-picker.mjs`).
+   If the top pick is marked "not on this CV", tell the user and offer
+   `cv/tailor.mjs --project "<name>"` to swap it in; patches never add a project.
 
 3. **Write `patches.json`** in that folder: `{"patches":[{"id":"…","text":"…"}]}`.
    Plain text, no LaTeX; the script escapes it. Cover every keyword:
