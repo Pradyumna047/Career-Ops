@@ -79,3 +79,17 @@ test('digestRows: German, added, recent, deduped across histories', () => {
   assert.deepEqual(digestRows([fast, wide], 14, now).map((r) => r.url), ['a']);
   assert.deepEqual(digestRows([fast, wide], 60, now).map((r) => r.url).sort(), ['a', 'd']);
 });
+
+import { otherCountryFlag } from '../fresh-alert.mjs';
+
+test('NL, DK, FI and Gulf alerts get their country flag', () => {
+  assert.equal(otherCountryFlag('Amsterdam, Netherlands'), '🇳🇱');
+  assert.equal(otherCountryFlag('København'), '🇩🇰');
+  assert.equal(otherCountryFlag('Espoo, Finland'), '🇫🇮');
+  assert.equal(otherCountryFlag('Dubai, UAE'), '🇦🇪');
+  assert.equal(otherCountryFlag('Riyadh'), '🇸🇦');
+  for (const l of ['Romania', 'Berlin', 'Remote', '', 'Ostrava']) assert.equal(otherCountryFlag(l), '', l);
+  const a = buildAlert({ url: 'u', title: 'Data Engineer', company: 'X', location: 'Copenhagen, Denmark' }, null);
+  assert.equal(a.title, '🇩🇰 Data Engineer');
+  assert.equal(a.priority, 4);
+});

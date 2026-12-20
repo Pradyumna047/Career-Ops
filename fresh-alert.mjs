@@ -124,6 +124,31 @@ export function isGerman(location) {
   return /\bDE\b/.test(raw) || DE_PLACES.some((p) => new RegExp(`(^|[^a-zäöü])${p}([^a-zäöü]|$)`).test(l));
 }
 
+// ── Other target countries ────────────────────────────────────────────────
+// Netherlands, Denmark, Finland and the Gulf get their own flag so the
+// country is clear at a glance. Germany keeps top priority.
+const OTHER_PLACES = [
+  ['🇳🇱', ['netherlands', 'nederland', 'amsterdam', 'amstelveen', 'rotterdam', 'the hague', 'den haag', 'utrecht',
+    'eindhoven', 'delft', 'leiden', 'haarlem', 'hoofddorp', 'groningen', 'nijmegen', 'arnhem', 'amersfoort']],
+  ['🇩🇰', ['denmark', 'danmark', 'copenhagen', 'københavn', 'kobenhavn', 'aarhus', 'odense', 'aalborg', 'lyngby',
+    'billund', 'kolding']],
+  ['🇫🇮', ['finland', 'suomi', 'helsinki', 'espoo', 'vantaa', 'tampere', 'turku', 'oulu']],
+  ['🇦🇪', ['united arab emirates', 'uae', 'dubai', 'abu dhabi', 'sharjah']],
+  ['🇸🇦', ['saudi arabia', 'ksa', 'riyadh', 'jeddah']],
+  ['🇶🇦', ['qatar', 'doha']],
+  ['🇰🇼', ['kuwait']],
+  ['🇧🇭', ['bahrain', 'manama']],
+  ['🇴🇲', ['oman', 'muscat']],
+];
+/** Flag for a target country other than Germany, or ''. Pure, for tests. */
+export function otherCountryFlag(location) {
+  const l = String(location || '').toLowerCase();
+  for (const [flag, places] of OTHER_PLACES) {
+    if (places.some((p) => new RegExp(`(^|[^a-zäöüøåæ])${p}([^a-zäöüøåæ]|$)`).test(l))) return flag;
+  }
+  return '';
+}
+
 // ── JD text ───────────────────────────────────────────────────────────────
 export async function fetchJdText(url) {
   try {
@@ -184,8 +209,9 @@ export function buildAlert(row, match) {
   }
   const german = isGerman(row.location);
   if (german) { priority = 5; tags.unshift('de'); }
+  const flag = german ? '🇩🇪' : otherCountryFlag(row.location);
   return {
-    title: `${german ? '🇩🇪 ' : ''}${row.title || 'New data role'}`,
+    title: `${flag ? `${flag} ` : ''}${row.title || 'New data role'}`,
     message: lines.join('\n'),
     click: row.url,
     tags,
