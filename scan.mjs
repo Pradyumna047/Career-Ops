@@ -1248,6 +1248,25 @@ export function buildTitleGate(titleFilterConfig, contentFilter, titleFilter = b
   };
 }
 
+// ── assume_country (per-entry) ──────────────────────────────────────
+// For a board that only lists jobs in one country (Jobindex: Denmark), an
+// entry can set `assume_country: Denmark`. Each job's location then names that
+// country ("Brøndby, Denmark"), so a country-wide location_filter keeps towns
+// it does not list by name. Skipped when the location already names it.
+// Never set it on a board that lists more than one country.
+export function applyAssumeCountry(jobs, country) {
+  if (typeof country !== 'string' || !country.trim() || !Array.isArray(jobs)) return jobs;
+  const name = country.trim();
+  const named = new RegExp(`(^|[^\\p{L}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'iu');
+  for (const job of jobs) {
+    if (!job || typeof job !== 'object') continue;
+    const loc = typeof job.location === 'string' ? job.location.trim() : '';
+    if (named.test(loc)) continue;
+    job.location = loc ? `${loc}, ${name}` : name;
+  }
+  return jobs;
+}
+
 // ── Country-eligibility filter (#2093) ──────────────────────────────
 // Optional, opt-in. If `country_eligibility_filter` is absent from
 // portals.yml, all jobs pass — byte-identical to pre-#2093 behavior.
@@ -6077,6 +6096,7 @@ async function main() {
       if (!Array.isArray(jobs)) {
         throw new Error(`${provider.id}: fetch() did not return an array`);
       }
+      applyAssumeCountry(jobs, company.assume_country);
       totalFound += jobs.length;
       // A provider that drops offers itself (for example through a `workplace`
       // setting) may report the counts on jobs.providerStats so they show in the

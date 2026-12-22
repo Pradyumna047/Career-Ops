@@ -63,6 +63,29 @@ location_filter:
     - Eschborn
     - Rostock
     - Wismar
+    - Baden-Württemberg
+    - Bavaria
+    - Bayern
+    - Brandenburg
+    - Bremen
+    - Hesse
+    - Hessen
+    - Lower Saxony
+    - Niedersachsen
+    - Mecklenburg
+    - North Rhine-Westphalia
+    - Nordrhein-Westfalen
+    - NRW
+    - Rhineland-Palatinate
+    - Rheinland-Pfalz
+    - Saarland
+    - Saxony
+    - Sachsen
+    - Saxony-Anhalt
+    - Sachsen-Anhalt
+    - Schleswig-Holstein
+    - Thuringia
+    - Thüringen
     - Netherlands
     - Nederland
     - Amsterdam
@@ -113,6 +136,11 @@ location_filter:
     - Manama
     - Oman
     - Muscat
+    - Ireland
+    - Dublin
+    - Cork
+    - Galway
+    - Limerick
   allow:
     - Remote
     - Europe

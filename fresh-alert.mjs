@@ -115,7 +115,12 @@ const DE_PLACES = ['germany', 'deutschland', 'deutschlandweit', 'berlin', 'munic
   'hanover', 'bonn', 'eschborn', 'rostock', 'wismar', 'bremen', 'essen', 'dortmund', 'münster', 'muenster',
   'aachen', 'freiburg', 'mainz', 'wiesbaden', 'darmstadt', 'potsdam', 'kiel', 'lübeck', 'augsburg',
   'regensburg', 'ingolstadt', 'ulm', 'wolfsburg', 'braunschweig', 'bielefeld', 'jena', 'erlangen',
-  'walldorf', 'böblingen', 'sindelfingen', 'ludwigsburg', 'dach'];
+  'walldorf', 'böblingen', 'sindelfingen', 'ludwigsburg', 'dach',
+  // federal states, for boards that write "<town>, <state>"
+  'baden-württemberg', 'bavaria', 'bayern', 'brandenburg', 'hesse', 'hessen', 'lower saxony',
+  'niedersachsen', 'mecklenburg', 'north rhine-westphalia', 'nordrhein-westfalen', 'nrw',
+  'rhineland-palatinate', 'rheinland-pfalz', 'saarland', 'saxony', 'sachsen', 'saxony-anhalt',
+  'sachsen-anhalt', 'schleswig-holstein', 'thuringia', 'thüringen'];
 export function isGerman(location) {
   const raw = String(location || '');
   const l = raw.toLowerCase();

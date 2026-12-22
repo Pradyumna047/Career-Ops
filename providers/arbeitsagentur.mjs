@@ -72,7 +72,7 @@ const REMOTE_RE =/(remote|homeoffice|home[-\s]?office|ortsunabh|deutschlandweit|
 /**
  * Reads and sanitizes the entry's `arbeitsagentur:` config block.
  * @param {{ arbeitsagentur?: any }} entry
- * @returns {{ keywords: string[], wo: string, umkreis: number, days: number, size: number, remoteNationwide: boolean, remoteMatch: 'title'|'filter'|'off', remoteMaxPages: number }}
+ * @returns {{ keywords: string[], wo: string, umkreis: number, days: number, size: number, remoteNationwide: boolean, remoteMatch: 'title'|'filter'|'off', remoteMaxPages: number, angebotsart: string[], countryLabel: string }}
  */
 export function parseArbeitsagenturConfig(entry) {
   const cfg = (entry && entry.arbeitsagentur) || {};
@@ -90,6 +90,9 @@ export function parseArbeitsagenturConfig(entry) {
     remoteMatch: ['title', 'filter', 'off'].includes(cfg.remoteMatch) ? cfg.remoteMatch : 'title',
     remoteMaxPages: intInRange(cfg.remoteMaxPages, 1, 1, 20),
     angebotsart: parseAngebotsart(cfg.angebotsart),
+    // Optional label appended to every German place ("Bochum, Deutschland"), so a
+    // country-wide location_filter keeps small towns it does not list by name.
+    countryLabel: typeof cfg.country_label === 'string' ? cfg.country_label.trim() : '',
   };
 }
 
@@ -122,9 +125,13 @@ export function parseAngebotsart(val) {
  * (`grep -l "' · '" providers/*.mjs`): location_filter then sees every city the
  * role is open in, and scan.mjs's location-aware dedup
  * (`scan_history.dedup_include_location`) compares the set of places, not one.
+ *
+ * With `germanLabel` (the entry's `country_label`), each German place also
+ * names the country ("Bochum, Deutschland"). Without it the output is unchanged.
  * @param {any} lokationen
+ * @param {string} [germanLabel]
  */
-export function buildLocation(lokationen) {
+export function buildLocation(lokationen, germanLabel = '') {
   if (!Array.isArray(lokationen)) return '';
   const places = [];
   for (const entry of lokationen) {
@@ -132,7 +139,10 @@ export function buildLocation(lokationen) {
     if (!adresse || typeof adresse !== 'object') continue;
     const loc = String(adresse.ort || '').trim();
     const land = adresse.land;
-    const place = land && !/deutschland|germany/i.test(land) ? (loc ? `${loc}, ${land}` : String(land)) : loc;
+    const foreign = land && !/deutschland|germany/i.test(land);
+    const place = foreign
+      ? (loc ? `${loc}, ${land}` : String(land))
+      : (germanLabel && loc ? `${loc}, ${germanLabel}` : loc);
     if (place) places.push(place);
   }
   return [...new Set(places)].join(' · ');
@@ -162,9 +172,10 @@ export function hasGermanAddress(lokationen) {
  * `stellenlokationen[]`.
  * The public job-detail page resolves by reference number.
  * @param {any} job
+ * @param {string} [germanLabel] see buildLocation
  * @returns {({title: string, url: string, company: string, location: string, refnr: string, inGermany: boolean}) | null}
  */
-export function normalizeJob(job) {
+export function normalizeJob(job, germanLabel = '') {
   const refnr = job && job.referenznummer;
   const title = String((job && job.stellenangebotsTitel) || '').trim();
   if (!refnr || !title) return null;
@@ -179,7 +190,7 @@ export function normalizeJob(job) {
   // Append the remote marker, keeping the city so city-based filters still work.
   // Applied here, so every pass carries it, not only the nationwide remote pass.
   const inGermany = hasGermanAddress(job && job.stellenlokationen);
-  let location = buildLocation(job && job.stellenlokationen);
+  let location = buildLocation(job && job.stellenlokationen, typeof germanLabel === 'string' ? germanLabel : '');
   if (inGermany && Number(job && job.homeofficeprozent) >= 100) location = withRemoteMarker(location);
   return {
     title,
@@ -221,7 +232,7 @@ export default {
    * @returns {Promise<Array<{title: string, url: string, company: string, location: string}>>}
    */
   async fetch(entry, ctx) {
-    const { keywords, wo, umkreis, days, size, remoteNationwide, remoteMatch, remoteMaxPages, angebotsart } = parseArbeitsagenturConfig(entry);
+    const { keywords, wo, umkreis, days, size, remoteNationwide, remoteMatch, remoteMaxPages, angebotsart, countryLabel } = parseArbeitsagenturConfig(entry);
     if (!keywords.length) {
       throw new Error(`arbeitsagentur: entry "${entry.name || '(unnamed)'}" has no arbeitsagentur.keywords[]`);
     }
@@ -342,7 +353,7 @@ export default {
       }
       // Pass A (commutable) keeps its city as-is.
       for (const raw of primary) {
-        const job = normalizeJob(raw);
+        const job = normalizeJob(raw, countryLabel);
         if (job && !byRef.has(job.refnr)) byRef.set(job.refnr, job);
       }
       // Pass B roles get a `Deutschlandweit (Homeoffice)` marker, which makes
@@ -359,7 +370,7 @@ export default {
       // on two pages.
       const wideJobs = [...new Map(
         wide
-          .map(normalizeJob)
+          .map(raw => normalizeJob(raw, countryLabel))
           .filter(Boolean)
           .filter(job => !byRef.has(job.refnr))
           .map(job => [job.refnr, job]),
