@@ -70,6 +70,31 @@ location_filter:
     - "Eschborn"
     - "Rostock"
     - "Wismar"
+    # German federal states, so towns written as "<town>, <state>" pass
+    # (Arbeitnow: "Magdeburg, Saxony-Anhalt").
+    - "Baden-Württemberg"
+    - "Bavaria"
+    - "Bayern"
+    - "Brandenburg"
+    - "Bremen"
+    - "Hesse"
+    - "Hessen"
+    - "Lower Saxony"
+    - "Niedersachsen"
+    - "Mecklenburg"
+    - "North Rhine-Westphalia"
+    - "Nordrhein-Westfalen"
+    - "NRW"
+    - "Rhineland-Palatinate"
+    - "Rheinland-Pfalz"
+    - "Saarland"
+    - "Saxony"
+    - "Sachsen"
+    - "Saxony-Anhalt"
+    - "Sachsen-Anhalt"
+    - "Schleswig-Holstein"
+    - "Thuringia"
+    - "Thüringen"
     # Netherlands
     - "Netherlands"
     - "Nederland"
@@ -154,6 +179,10 @@ job_boards:
         - "Werkstudent Data Engineering"
       days: 2
       size: 100
+      # Adds ", Deutschland" to German places, so ads from towns not listed
+      # in location_filter (Bochum, Mainz, Versmold...) are kept. Prime wants
+      # every suitable German job, whatever the town size (2026-12-22).
+      country_label: "Deutschland"
     enabled: true
 
   - name: Arbeitnow
@@ -207,10 +236,12 @@ job_boards:
   # Jobindex: Denmark's biggest job board (ads placed on Jobindex only).
   - name: Jobindex — data engineer
     careers_url: https://www.jobindex.dk/jobsoegning?q=data+engineer
+    assume_country: Denmark   # Danish board: keeps towns like Brøndby
     max_pages: 3
     enabled: true
   - name: Jobindex — analytics engineer
     careers_url: https://www.jobindex.dk/jobsoegning?q=analytics+engineer
+    assume_country: Denmark
     max_pages: 2
     enabled: true
 
